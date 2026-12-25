@@ -1,0 +1,29 @@
+{
+  "name": "Callbacks",
+  "short_name": "Callbacks",
+  "lang": "es",
+  "id": "./Reuniones_de_servicio.html",
+  "start_url": "./Reuniones_de_servicio.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d1d1f",
+  "theme_color": "#1d1d1f",
+  "icons": [
+    {
+      "src": "favicon_io/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon_io/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon_io/maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
