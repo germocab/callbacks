@@ -414,6 +414,10 @@ if(!q.hidden){q.animate({clipPath:[dot,full]},{duration:650,easing:ease});q.anim
 turning=false}
 for(const v of['grid','list','rows'])$(v).onclick=()=>{if(view!=v)vt(()=>{view=v;refresh()})};
 $('find').onclick=()=>flip(()=>{const q=$('q'),on=q.hidden;q.hidden=!on;q.value='';$('head').textContent=on?'Buscar':'Tus notas';document.querySelector('#home header').classList.toggle('searching',on);$('find').ariaLabel=on?'Cerrar búsqueda':'Buscar';$('find').innerHTML=ico(on?'x':'search');if(on)q.focus();refresh()});
+/* El título alterna Pantalla Completa (Safari de iPad usa el prefijo webkit) */
+{const h=$('head'),no=()=>ask('No se pudo activar la Pantalla Completa en este navegador o vista.',null,'Entendido'),
+flip=()=>{const d=document,r=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement,f=on?d.exitFullscreen||d.webkitExitFullscreen:r.requestFullscreen||r.webkitRequestFullscreen;if(!f)return no();try{f.call(on?d:r)?.catch(no)}catch(e){no()}};
+h.tabIndex=0;h.style.cursor='pointer';h.title='Pantalla Completa';h.onclick=flip;h.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();flip()}}}
 $('q').onkeydown=e=>{if(e.key=='Escape'){e.preventDefault();$('find').click()}};
 $('q').oninput=()=>vt(refresh);
 function newNote(){const d=$('ndlg'),f=$('nform');f.reset();drawNew();d.returnValue='';d.onclose=()=>{if(d.returnValue!='ok')return;
