@@ -545,6 +545,26 @@ new MutationObserver(L=>L.forEach(m=>m.addedNodes.forEach(n=>{if(n.matches?.('in
 addEventListener('DOMContentLoaded',()=>all(document))}
 </script>
 <script>
+/* Toque con 2 dedos: deshacer. Toque con 3 dedos: rehacer. */
+(()=>{let G=null;
+addEventListener('pointerdown',e=>{if(e.pointerType!='touch'){if(e.pointerType=='pen')G=null;return}
+if(e.isPrimary)G=null;
+if(G){G.ids.set(e.pointerId,[e.clientX,e.clientY]);G.n++;if(e.target!=cv)G.bad=true;return}
+if(!e.isPrimary||e.target!=cv||!cur||drag?.type=='pen'||Math.max(e.width,e.height)>60)return;
+finishText();
+G={ids:new Map([[e.pointerId,[e.clientX,e.clientY]]]),n:1,t:e.timeStamp,note:cur,items:snap(),undo:[...undo],redo:[...redo],cam:{...cam}}},true);
+/* Con varios dedos, ninguno cuenta como toque simple (texto, LinkUp, menú) */
+addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||!G||G.n<2)return;tap=null;clearTimeout(pressing);for(const f of fingers.values())f.moved=true});
+addEventListener('pointermove',e=>{const s=G?.ids.get(e.pointerId);if(s&&Math.hypot(e.clientX-s[0],e.clientY-s[1])>16)G.bad=true},true);
+const end=e=>{if(!G?.ids.delete(e.pointerId))return;if(e.type=='pointercancel')G.bad=true;if(G.ids.size)return;
+const g=G;G=null;if(g.bad||g.n<2||g.n>3||e.timeStamp-g.t>400||cur!==g.note)return;
+if(snap()!=g.items)cur.items=JSON.parse(g.items);
+undo=g.undo;redo=g.redo;cam=g.cam;sel=null;multi=[];
+if(g.n==2)step(undo,redo);else step(redo,undo);
+save();bar();draw()};
+addEventListener('pointerup',end);addEventListener('pointercancel',end)})();
+</script>
+<script>
 /* Código fuente para «DEV Code»: se toma antes de que la app modifique la página; con servidor, el archivo exacto */
 let SOURCE='<!doctype html>\n'+document.documentElement.outerHTML;
 if(location.protocol.startsWith('http'))fetch(location.href).then(r=>r.ok?r.text():null).then(t=>{if(t)SOURCE=t}).catch(()=>{});
@@ -660,7 +680,7 @@ for(const v of['grid','list','rows']){$(v).classList.toggle('on',view==v);$(v).s
 const box=$('notes');box.className=view;box.replaceChildren();
 if(!L.length&&!F.length)box.innerHTML='<p class="empty">'+(q?'Ninguna reunión coincide con tu búsqueda.':folder?'Esta carpeta está vacía. Toca el botón + para crear una nota, o mantén pulsada una nota del inicio para moverla aquí.':'Aún no hay reuniones. Toca el botón + para crear la primera.')+'</p>';
 box.append(...[...F,...L].sort(order).map(x=>{const el=F.includes(x)?folderCard(x):noteCard(x,q,found.get(x));if(isFav(x)){const b=document.createElement('span');b.className='fav';b.title='Favorito';b.innerHTML=ico('star');el.append(b)}return el}));markPicks()}
-function inside(n,q){if(n.session){for(const v of notes.filter(v=>v.in==n.date)){const m=inside(v,q);if(m)return{label:v.title+' · '+m.label}}return}const c=(n.callbacks||[]).find(v=>norm(v.name).includes(q));if(c)return{label:'Callback: '+c.name,cb:c};
+function inside(n,q){if(n.session){for(const v of notes.filter(v=>n.session.includes(v.date))){const m=inside(v,q);if(m)return{label:v.title+' · '+m.label}}return}const c=(n.callbacks||[]).find(v=>norm(v.name).includes(q));if(c)return{label:'Callback: '+c.name,cb:c};
 for(const[p,t]of(n.text||[]).entries()){const j=norm(t).indexOf(q),P=n.order?n.order.indexOf(p):p;if(j<0||P<0)continue;const S=sheet(n);return{label:'PDF, pág. '+(P+1)+': '+(j>16?'…':'')+t.slice(Math.max(0,j-16),j+q.length+24),at:{x:S.x,y:P*S.step,w:S.w,h:S.h}}}
 for(const i of n.items){if(i.type!='text')continue;const j=norm(i.text).indexOf(q);if(j<0)continue;const[x,y,w,h]=bounds(i),a=Math.max(0,j-16);return{label:'Texto: '+(a?'…':'')+i.text.slice(a,j+q.length+24).replace(/\n/g,' '),at:{x,y,w,h}}}}
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -1311,10 +1331,10 @@ if(current())return say('Esta sesión ya está en Home. Los cambios se guardan s
 if(!ids[0]||!ids[1])return say('Abre una nota en cada lado para guardar la sesión.');
 const P=['a','b'].map(v=>S.box.querySelector('iframe[data-side='+v+']').contentWindow.paneApi);P.forEach(p=>p.finish());
 notes=stored();const L=ids.map(id=>notes.find(n=>n.date==id));if(!L[0]||!L[1])return;
-const sid=Date.now(),copies=L.map((n,j)=>{const c={...JSON.parse(JSON.stringify(n)),...P[j].view(),date:sid+1+j,in:sid};delete c.folder;delete c.fav;return c}),
-entry={title:L.map(n=>n.title).join(' + '),date:sid,session:[sid+1,sid+2],items:[]};
-layout(entry);notes.unshift(entry,...copies);save();if(!stored().some(n=>n.date==sid)){notes=stored();return}
-S.sid=sid;S.id=null;setTimeout(syncSplit,200);P.forEach((p,j)=>p.switchTo(sid+1+j));S.d.querySelector('.keep span').textContent='Guardada'}
+/* La sesión apunta a las notas originales, sin copiarlas */
+const sid=Date.now(),entry={title:L.map(n=>n.title).join(' + '),date:sid,session:[...ids],items:[]};
+layout(entry);notes.unshift(entry);save();if(!stored().some(n=>n.date==sid)){notes=stored();return}
+S.sid=sid;S.id=null;setTimeout(syncSplit,200);S.d.querySelector('.keep span').textContent='Guardada'}
 function openSession(v){if(split)return;if(!v.session.every(id=>notes.some(n=>n.date==id)))return ask('No se encontraron las notas de esta sesión.',null,'Entendido');startSplit(v)}
 const EASE='cubic-bezier(.32,.72,0,1)';
 /* Intercambiar: cada mitad viaja desde donde estaba, encogiéndose un poco al cruzarse */
@@ -1347,10 +1367,16 @@ finishText();push();i.w=wpx/k;if(cur.page){const S=sheet(cur);i.w=Math.min(i.w,S
 cur.items.push(i);setTool('move');sel=i;save();draw()},paged:()=>!!cur?.page,zoom(){zoomOn()},set(v){quiet=true;ruler=v.ruler;size=v.size;Object.assign(op,v.op);if(v.tool!=tool){if(cur)setTool(v.tool);else tool=v.tool}if(v.color!=color){if(cur)setColor(v.color);else color=v.color}if(cur)draw();quiet=false},
 add:i=>cur&&add(JSON.parse(i)),step:u=>cur&&(u?step(undo,redo):step(redo,undo)),remove:()=>cur&&remove(),finish(){finishText();if(cur){cur.cam=cam;cur.view=[cv.clientWidth,cv.clientHeight];save()}}}}
 /* Lo que guarda una mitad llega a las demás, para que ninguna pise a la otra */
-addEventListener('storage',e=>{if(e.newValue==null||e.key!=KEY&&e.key!=FKEY)return;const data=JSON.parse(e.newValue);
+addEventListener('storage',e=>{if(e.newValue==null||e.key!=KEY&&e.key!=FKEY)return;/* El aviso puede llegar atrasado: se lee lo que hay guardado ahora */
+const data=JSON.parse(localStorage.getItem(e.key)||e.newValue);
 if(e.key==FKEY){const id=folder?.id;folders=data;folder=folders.find(v=>v.id==id)||null}
 else{notes=data.map(n=>{if(cur?.date!=n.date)return n;cur.title=n.title;cur.fav=n.fav;cur.folder=n.folder;return cur});if(cur&&!notes.includes(cur))$('close').click()}
 if(!cur)refresh()});
+/* Sesiones antiguas con copias: se enlazan al original si la copia no tiene nada propio */
+if(!PANE){const done=new Set();for(const v of notes)if(v.session)v.session=v.session.map(id=>{const c=notes.find(n=>n.date==id&&n.in==v.date);if(!c)return id;
+const has=(o,k)=>{const L=(o[k]||[]).map(i=>JSON.stringify(i));return(c[k]||[]).every(i=>L.includes(JSON.stringify(i)))},M=notes.filter(o=>!o.in&&!o.session&&o.title==c.title&&has(o,'items')&&has(o,'callbacks'));
+if(M.length!=1)return id;done.add(c);return M[0].date});
+if(done.size){notes=notes.filter(n=>!done.has(n));save();refresh()}}
 if(PANE){localStorage.removeItem('split-'+PANE);setTimeout(()=>{const n=notes.find(v=>v.date==ARGS.open);if(n)open(n);setTimeout(()=>parent.postMessage({split:'ready'},'*'),120)},0)}
 addEventListener('keydown',e=>{if(cur&&!ed&&!e.target.matches('textarea,input')&&e.code=='Space'&&!$('dlg').open){e.preventDefault();space=true}});
 addEventListener('keyup',e=>{if(e.code=='Space')space=false});addEventListener('blur',()=>space=false);
