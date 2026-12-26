@@ -428,6 +428,7 @@ input[type=range]:focus-visible{outline:2px solid #0a84ff}
 #cpick .hex{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 #cpick .hex i{width:36px;height:36px;border-radius:50%;border:1px solid #8886}
 #cpick .hex input{flex:1;min-width:0;padding:8px 12px;border-radius:10px;background:var(--ctl);user-select:text;-webkit-user-select:text}
+.carry{position:fixed;z-index:70;translate:-50% -50%;pointer-events:none;border-radius:14px;opacity:.85;box-shadow:0 16px 40px #0006}
 </style></head><body>
 
 <main class="view" id="home">
@@ -776,9 +777,9 @@ if(touches.has(e.pointerId)){touches.set(e.pointerId,xy(e));
 if(grip){if(touches.size>1){const n=two(),G=grip,f=Math.max(40/Math.min(G.w,G.h),n.d/G.d),a=toWorld(G.x,G.y),b=toWorld(n.x,n.y);G.i.w=G.w*f;G.i.h=G.h*f;G.i.x=b[0]+(G.ix-a[0])*f;G.i.y=b[1]+(G.iy-a[1])*f;req()}return}if(pinch&&touches.size>1){const n=two();pan(n.x-pinch.x,n.y-pinch.y);zoom(n.d/pinch.d,n.x,n.y);twist(wrap(n.a-pinch.a),n.x,n.y);pinch=n;return}}
 if(drag?.id!=e.pointerId)return;if(drag.pan){const q=xy(e);pan(q[0]-drag.pan[0],q[1]-drag.pan[1]);drag.pan=q;return}if(drag.s){ink2(e);if(!ruler){const d=drag;shapeHold(e,d.s,()=>{if(drag===d){delete d.s;d.done=true}})}return}const p=at(e),dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
 if(drag.cb||drag.ring){(drag.lasso=drag.lasso||[drag.cb||drag.ring]).push(p)}else if(drag.group){if(dx||dy){if(!drag.done){push(drag.before);drag.done=true}for(const i of multi){if(i.type=='draw')i.pts.forEach(a=>{a[0]+=dx;a[1]+=dy});else{i.x+=dx;i.y+=dy}}drag.p=p}}else if(tool=='erase')erase(p);else if(sel&&(dx||dy)){if(!drag.done){push(drag.before);drag.done=true}
-if(drag.size){if(sel.type=='image'){const{w,h}=sel,f=Math.max(40/Math.min(w,h),1+(dx*w+dy*h)/(w*w+h*h));sel.w=w*f;sel.h=h*f}else if(sel.type=='text')sel.h=Math.max(14,sel.h+dy);else{sel.w=Math.max(20,sel.w+dx);sel.h=Math.max(20,sel.h+dy)}}else if(sel.type=='draw')sel.pts.forEach(a=>{a[0]+=dx;a[1]+=dy});else{sel.x+=dx;sel.y+=dy}drag.p=p}draw()};
+if(drag.size){if(sel.type=='image'){const{w,h}=sel,f=Math.max(40/Math.min(w,h),1+(dx*w+dy*h)/(w*w+h*h));sel.w=w*f;sel.h=h*f}else if(sel.type=='text')sel.h=Math.max(14,sel.h+dy);else{sel.w=Math.max(20,sel.w+dx);sel.h=Math.max(20,sel.h+dy)}}else if(sel.type=='draw')sel.pts.forEach(a=>{a[0]+=dx;a[1]+=dy});else{sel.x+=dx;sel.y+=dy}drag.p=p}draw();carryMove(e)};
 cv.onpointerup=cv.onpointercancel=e=>{if(drag?.id==e.pointerId)unhold();const f=fingers.get(e.pointerId);if(f){fingers.delete(e.pointerId);if(fingers.size<2)settle();if(e.type=='pointerup'&&tool=='callback'&&f.on&&!f.moved&&!fingers.size)pin(at(e));if(e.type=='pointerup'&&tool=='text'&&f.on&&!f.moved&&!fingers.size){const q=at(e),i=hit(q);startText(i?.type=='text'?i:null,q)}return}
-touches.delete(e.pointerId);if(grip){if(touches.size<2){grip=null;save();draw()}return}if(touches.size<2){if(pinch)settle();pinch=null}else pinch=two();if(drag?.id!=e.pointerId)return;const t=drag.text,cb=drag.cb,L=drag.lasso,D=drag;
+touches.delete(e.pointerId);if(grip){if(touches.size<2){grip=null;save();draw()}return}if(touches.size<2){if(pinch)settle();pinch=null}else pinch=two();if(drag?.id!=e.pointerId)return;if(carryEnd(e))return;const t=drag.text,cb=drag.cb,L=drag.lasso,D=drag;
 /* Al levantar el lápiz, el trazo llega justo hasta la punta */
 if(D.s&&e.type=='pointerup'&&!ruler){const P=D.s.pts,l=P[P.length-1],q=fine(e.clientX,e.clientY);if(Math.hypot(q[0]-l[0],q[1]-l[1])*k>.6)P.push([...q,...l.slice(2)])}drag=null;save();if(D.s)draw();
 if(D.ring){const r=D.ring;if(e.type=='pointerup'&&L&&L.some(q=>Math.hypot(q[0]-r[0],q[1]-r[1])*k>12)){const m=cur.items.filter(i=>lassoed(i,L));if(m.length==1)sel=m[0];else multi=m}draw()}
@@ -1105,6 +1106,19 @@ addEventListener('resize',draw);
 const ARGS=window.PANE_ARGS||{},PANE=ARGS.pane;
 /* Una sola Toolbar, la de la página principal, manda sobre ambas mitades */
 var split=null,quiet=false;
+/* Split View: arrastrar una imagen de una nota a la otra. La página principal dibuja la copia que sigue al puntero */
+let carry=null;
+const frameOf=w=>[...(split?.box.querySelectorAll('iframe')||[])].find(f=>f.contentWindow===w);
+function splitGhost(w,src,x,y,wpx){const f=frameOf(w);if(!src||!f){carry?.remove();carry=null;return}const r=f.getBoundingClientRect();
+if(!carry){carry=new Image();carry.className='carry';carry.src=src;document.body.append(carry)}carry.style.cssText=`left:${r.left+x}px;top:${r.top+y}px;width:${wpx}px`}
+function splitDrop(w,json,x,y,wpx){const f=frameOf(w);if(!f)return null;const r=f.getBoundingClientRect(),px=r.left+x,py=r.top+y;
+for(const o of split.box.querySelectorAll('iframe')){const q=o.getBoundingClientRect(),A=o.contentWindow.paneApi;if(o!==f&&px>=q.left&&px<=q.right&&py>=q.top&&py<=q.bottom&&A?.ready())return()=>A.receive(json,px-q.left,py-q.top,wpx)}return null}
+/* Desde el panel de origen: devuelve true si la imagen se soltó fuera */
+const outside=e=>e.clientX<0||e.clientY<0||e.clientX>innerWidth||e.clientY>innerHeight,carried=()=>PANE&&drag?.done&&!drag.size&&!drag.group&&tool=='move'&&sel?.type=='image';
+function carryMove(e){if(!carried())return;parent.splitGhost(window,outside(e)?sel.src:null,e.clientX,e.clientY,sel.w*k)}
+function carryEnd(e){if(!carried())return false;parent.splitGhost(window,null);if(!outside(e))return false;
+const i=sel,send=e.type=='pointerup'&&parent.splitDrop(window,JSON.stringify(i),e.clientX,e.clientY,i.w*k),before=drag.before;drag=null;sel=null;
+if(send){cur.items.splice(cur.items.indexOf(i),1);save();draw();send()}else{cur.items=JSON.parse(before);undo.pop();save();draw()}return true}
 const apis=()=>[...split.box.querySelectorAll('iframe')].map(f=>f.contentWindow.paneApi).filter(Boolean),
 api=()=>split.box.querySelector('iframe[data-side='+split.active+']').contentWindow.paneApi;
 function tell(){if(quiet)return;if(window.PANE_ARGS)parent.postMessage({split:'state',tool,color,size,ruler},'*');else if(split){quiet=true;for(const p of apis())p.set({tool,color,size,ruler,op});quiet=false}}
@@ -1140,7 +1154,9 @@ if(m.split=='active'){split.active=f.dataset.side;split.d.classList.remove('open
 if(m.split=='state'){split.active=f.dataset.side;({tool,color,size,ruler}=m)}bar()});
 for(const t of['pointerup','input','change'])addEventListener(t,()=>setTimeout(tell,0),true);
 if(PANE){document.documentElement.classList.add('pane');addEventListener('pointerdown',()=>parent.postMessage({split:'active'},'*'),true);
-window.paneApi={paged:()=>!!cur?.page,zoom(){zoomOn()},set(v){quiet=true;ruler=v.ruler;size=v.size;Object.assign(op,v.op);if(v.tool!=tool){if(cur)setTool(v.tool);else tool=v.tool}if(v.color!=color){if(cur)setColor(v.color);else color=v.color}if(cur)draw();quiet=false},
+window.paneApi={ready:()=>!!cur,receive(json,x,y,wpx){const i=JSON.parse(json),r=cv.getBoundingClientRect(),[wx,wy]=toWorld(x-r.left,y-r.top),h=(i.h||i.w)/i.w;
+finishText();push();i.w=wpx/k;if(cur.page){const S=sheet(cur);i.w=Math.min(i.w,S.w)}i.h=i.w*h;i.x=wx-i.w/2;i.y=wy-i.h/2;if(cur.page){const S=sheet(cur);i.x=Math.max(S.x,Math.min(i.x,S.x+S.w-i.w));i.y=Math.max(0,i.y)}
+cur.items.push(i);setTool('move');sel=i;save();draw()},paged:()=>!!cur?.page,zoom(){zoomOn()},set(v){quiet=true;ruler=v.ruler;size=v.size;Object.assign(op,v.op);if(v.tool!=tool){if(cur)setTool(v.tool);else tool=v.tool}if(v.color!=color){if(cur)setColor(v.color);else color=v.color}if(cur)draw();quiet=false},
 add:i=>cur&&add(JSON.parse(i)),step:u=>cur&&(u?step(undo,redo):step(redo,undo)),remove:()=>cur&&remove(),finish:()=>finishText()}}
 /* Lo que guarda una mitad llega a las demás, para que ninguna pise a la otra */
 addEventListener('storage',e=>{if(e.newValue==null||e.key!=KEY&&e.key!=FKEY)return;const data=JSON.parse(e.newValue);
