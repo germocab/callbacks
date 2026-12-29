@@ -551,7 +551,7 @@ html.phone #bar>.dot{width:34px;height:34px;flex:none}
 #menu .ptools button{width:56px;height:60px;padding:0;display:grid;place-items:center;border-radius:14px;overflow:hidden}
 #menu .ptools button.on{background:#8884}
 .ptools svg{max-height:56px}
-html.phone #dock,html.phone #grip{display:none!important}
+html.phone #dock{display:none!important}
 html.phone #side{top:auto;bottom:0;left:0;right:0;width:auto;height:50%;height:50dvh;border-radius:28px 28px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);translate:0 calc(100% + 40px)}
 html.phone #side.open{translate:0 0}
 html.phone #side :is(.top,#seg){position:relative;touch-action:none}
@@ -1456,7 +1456,7 @@ const E=$('editor');vt(()=>{open(N[0]);E.style.viewTransitionName='note'}).then(
 /* Sale a Home sin cerrar la sesión y, si se pide, abre otra */
 function goHome(then){over=false;if(split)return endSplit(then||(()=>{}));if(!cur)return;staying=true;return $('close').onclick().then(()=>then?.())}
 function switchSession(e){over=false;DK.hidden=true;if(split||cur)goHome(()=>resume(e));else resume(e)}
-G.onclick=()=>{if(split?.closing)return;over=false;chrome();const more=others().length?[['Abrir otra sesión',()=>{over=true;chrome()},'','rows']]:[];
+G.onclick=()=>{if(split?.closing)return;over=false;chrome();const more=!PH.matches&&others().length?[['Abrir otra sesión',()=>{over=true;chrome()},'','rows']]:[];
 menu(0,0,split?[['Ir al inicio',()=>goHome(),'','home'],...more,['Cerrar Split View',endSplit,'','x']]:[['Split View',startSplit,'','split'],['Ir al inicio',()=>goHome(),'','home'],...more]);
 const m=$('menu'),q=G.getBoundingClientRect();m.style.left=(innerWidth-m.offsetWidth)/2+'px';m.style.top=q.bottom+6+'px';m.style.transformOrigin='50% 0'};
 addEventListener('pointerdown',e=>{if(over&&!DK.contains(e.target)&&!$('menu').contains(e.target)){over=false;chrome()}},true);
@@ -1467,7 +1467,7 @@ function paneMenu(side,q){const S=split;if(!S?.shown||S.closing)return;over=fals
 const f=S.box.querySelector('iframe[data-side='+side+']'),ids=sides(),j=side=='a'?0:1,me=ids[j],other=ids[1-j],r=f.getBoundingClientRect();
 /* Deja una sola nota a pantalla completa; keep conserva la otra en el dock */
 const only=(id,keep)=>{S.id=id;S.origin&&drop(S.origin);endSplit();if(keep)put(solo(keep))};
-menu(0,0,[['Pantalla completa',()=>only(me,other),'','split'],['Cambiar nota',()=>f.contentDocument.getElementById('close').click(),'','rows'],['Cerrar esta nota',()=>only(other),'','x'],['Ir al inicio',()=>goHome(),'','home'],...(others().length?[['Abrir otra sesión',()=>{over=true;chrome()},'','rows']]:[])]);
+menu(0,0,[['Pantalla completa',()=>only(me,other),'','split'],['Cambiar nota',()=>f.contentDocument.getElementById('close').click(),'','rows'],['Cerrar esta nota',()=>only(other),'','x'],['Ir al inicio',()=>goHome(),'','home'],...(!PH.matches&&others().length?[['Abrir otra sesión',()=>{over=true;chrome()},'','rows']]:[])]);
 const m=$('menu');m.style.left=Math.max(8,Math.min(r.left+q.left+q.width/2-m.offsetWidth/2,innerWidth-m.offsetWidth-8))+'px';m.style.top=r.top+q.bottom+6+'px';m.style.transformOrigin='50% 0'}
 
 /* Sesiones de Split View: una entrada en Home con copias propias de las dos notas */
