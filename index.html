@@ -537,8 +537,15 @@ input[type=range]:focus-visible{outline:2px solid #0a84ff}
 <style>
 html.phone header{padding:max(40px,env(safe-area-inset-top)) 16px 16px}
 html.phone #home header:not(.searching){flex-wrap:nowrap}
-html.phone #home :is(.seg,#theme),html.phone #editor header :is(#close,#pagesb,#marks){display:none}
-html.phone #editor header .mut{text-transform:uppercase}
+html.phone #home :is(.seg,#theme),html.phone #editor header :is(#pagesb,#marks),html.phone #editor header .mut{display:none}
+html.phone #editor header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
+html.phone #editor header .grow{grid-column:2;grid-row:1;margin:0;text-align:center}
+html.phone #editor #close{grid-column:1;grid-row:1}
+html.phone #editor #more{grid-column:3;grid-row:1}
+html.phone #title{margin-inline:auto}
+html.phone #editor header h1{font-size:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html.phone #editor:not(.zooming) #zp{left:16px;right:auto;bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+html.phone #editor.zooming #zp{left:16px;right:auto}
 html.phone #notes:not(.list):not(.rows){grid-template-columns:minmax(0,1fr);gap:40px;padding:14px 40px 40px}
 html.phone #notes:not(.list):not(.rows) .thumb:not(.page){border-radius:36px}
 html.phone #menu{max-height:70vh;overflow:auto}
@@ -1038,7 +1045,7 @@ function add(i){if(split)return api()?.add(JSON.stringify(i));if(cur.page)i.y=(c
 const look={round:.2,fill:false,op:1};
 const shape=type=>add({type,color,size,...look,x:450,y:250,w:300,h:type=='line'||type=='arrow'?60:type=='rect'||type=='oval'?200:260});
 $('more').onclick=()=>{const r=$('more').getBoundingClientRect(),n=cur;menu(r.right-190,r.bottom+8,[
-...(PH.matches?[['Volver a las notas',()=>$('close').click(),'','back'],['Callbacks',()=>$('marks').click(),'','marks'],...($('pagesb').hidden?[]:[['Páginas',()=>$('pagesb').click(),'','pages']])]:[]),
+...(PH.matches?[['Callbacks',()=>$('marks').click(),'','marks'],...($('pagesb').hidden?[]:[['Páginas',()=>$('pagesb').click(),'','pages']])]:[]),
 ...(PANE?[['Cerrar Split View',()=>parent.postMessage({split:'close'},'*'),'','x']]:[['Split View',startSplit,'','split']]),['Rechazo de palma',()=>{},'sw','hand'],['StandBy Toolbar',toggleStandby,'sw','pin',()=>standby],['Apariencia',()=>themeMenu(r.right-190,r.bottom+8),'','auto'],['Fondo',()=>bgMenu(r.right-190,r.bottom+8),'','grid'],...(n.page?[['Zoom Window',zoomOn,'','search']]:[]),...manage(n).map(v=>v[0]=='Renombrar'?['Renombrar',()=>$('title').focus(),'','edit']:v),['DEV Code',copyCode,'','code']])};
 async function copyCode(){let ok=true;
 try{await navigator.clipboard.writeText(SOURCE)}catch(e){const t=document.createElement('textarea');t.value=SOURCE;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
