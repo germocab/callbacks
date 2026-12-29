@@ -566,7 +566,7 @@ html.phone #side :is(.top,#seg:not([hidden])){margin-top:18px}
 html.phone #side::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#8888}
 </style>
 <script>
-const PH=window.PANE_ARGS?{matches:false,addEventListener(){}}:matchMedia('(max-width:600px),(max-height:500px) and (pointer:coarse)');
+const PH=window.PANE_ARGS?{matches:false,addEventListener(){}}:matchMedia('(max-width:600px) and (max-device-width:599px),(max-width:600px) and (pointer:fine),(max-height:500px) and (pointer:coarse) and (max-device-height:599px)');
 document.documentElement.classList.toggle('phone',PH.matches);
 </script>
 <main class="view" id="home">
